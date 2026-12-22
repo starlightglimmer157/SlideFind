@@ -1,0 +1,1 @@
+"""SlideFind test support package."""
