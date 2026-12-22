@@ -1,0 +1,3 @@
+# Fixture files are byte-exact test inputs. Never apply line-ending conversion.
+tests/fixtures/*.pdf binary
+tests/fixtures/*.pptx binary
