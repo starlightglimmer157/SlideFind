@@ -1,0 +1,102 @@
+# SlideFind
+
+SlideFind is a local-first search engine for PDF pages and PowerPoint slides. It runs offline and will use a positional SQLite index implemented by this project rather than SQLite FTS or an external search engine.
+
+This branch contains batch B0 only: package structure, frozen contracts, database schema, API schemas, generated fixtures, and test support. Parsing, analysis, indexing, ranking, search, API routes, and the web interface are intentionally not implemented yet.
+
+## Requirements
+
+- Python 3.11 or newer
+- Git
+
+All runtime and development dependencies are pinned in `pyproject.toml`.
+
+## Setup
+
+### Windows PowerShell
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python -m pip install ".[dev]"
+```
+
+Python 3.11 can be used in place of 3.12.
+
+### macOS or Linux
+
+```sh
+python3.11 -m venv .venv
+.venv/bin/python -m pip install ".[dev]"
+```
+
+## Checks
+
+Run the checks through the virtual environment so they use the pinned tools:
+
+```powershell
+.\.venv\Scripts\python -m pytest
+.\.venv\Scripts\python -m ruff check .
+.\.venv\Scripts\python -m mypy
+```
+
+On macOS or Linux, replace `.\.venv\Scripts\python` with `.venv/bin/python`.
+
+## Test fixtures
+
+The repository includes generated fixtures in `tests/fixtures/`:
+
+- `sample.pdf`: one text page and one empty page.
+- `sample-duplicate.pdf`: a byte-identical copy of `sample.pdf`.
+- `sample.pptx`: a titled slide with body text, a table, and speaker notes, followed by a slide without a title placeholder.
+- `corrupt.pdf`: invalid PDF content for parser error tests.
+
+Regenerate them after installing the `dev` extra:
+
+```powershell
+.\.venv\Scripts\python tests\fixtures\make_fixtures.py
+```
+
+ReportLab is a development-only dependency used solely to generate the PDF fixture.
+
+## Package structure
+
+```text
+slidefind/
+  models.py
+  analysis/
+  api/
+    schemas.py
+  index/
+    schema.sql
+  indexing/
+  parsing/
+  ranking/
+  search/
+  web/
+tests/
+  fakes.py
+  fixtures/
+  integration/
+  unit/
+benchmarks/
+  corpus/
+docs/
+  decisions/
+  handoffs/
+```
+
+Each Python package has an `__init__.py`. Empty module directories are reserved for the later batches defined in `docs/SPEC.md`.
+
+## Contracts
+
+Shared dataclasses and protocols are in `slidefind/models.py`. The in-memory `IndexReader` test implementation is `tests.fakes.FakeIndexReader`.
+
+The SQLite DDL is in `slidefind/index/schema.sql`. The schema enables WAL mode and foreign-key enforcement when loaded. Every future SQLite connection must also execute `PRAGMA foreign_keys=ON`, because SQLite stores that setting per connection.
+
+API request and response models are in `slidefind/api/schemas.py`. Error payloads use this form:
+
+```json
+{"error": {"code": "not_found", "message": "Document not found"}}
+```
+
+The authoritative architecture and contracts remain in `docs/SPEC.md`.
