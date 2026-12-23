@@ -87,6 +87,31 @@ docs/
 
 Each Python package has an `__init__.py`. Empty module directories are reserved for the later batches defined in `docs/SPEC.md`.
 
+## Indexing
+
+Index a folder from the command line (it is registered as a collection the first time):
+
+```powershell
+.\.venv\Scripts\python -m slidefind.indexing index.db C:\path\to\slides
+.\.venv\Scripts\python -m slidefind.indexing index.db C:\path\to\slides --full
+```
+
+Indexing is incremental. Each run:
+
+1. Scans the folder recursively for `.pdf` and `.pptx` files, in sorted order. Office lock files (`~$...`) and other types are counted as unsupported. Directory symlinks and junctions are not followed. A file symlink is used only if it points to a file inside the folder.
+2. Skips a file whose size, modification time and parser and analyzer versions are unchanged, without reading it.
+3. Otherwise hashes it (SHA-256). If identical content is already indexed with the same versions, the file is linked to it without parsing. This covers duplicates, renames and touched files.
+4. Otherwise parses the file, analyzes every field and writes the document in one transaction.
+5. Removes records of files that are gone, then any document no file links to.
+
+A file that cannot be parsed or read is reported and unlinked at once, so its previous content stops being searchable immediately. Content still used by an identical file elsewhere in the folder is kept.
+
+If the folder is missing or cannot be listed, the run stops before changing anything. A subfolder that cannot be read keeps its existing records.
+
+`--full` re-parses every file, including unchanged and previously failed ones.
+
+Details are in `docs/decisions/indexing.md`.
+
 ## Contracts
 
 Shared dataclasses and protocols are in `slidefind/models.py`. The in-memory `IndexReader` test implementation is `tests.fakes.FakeIndexReader`.
