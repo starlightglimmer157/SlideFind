@@ -2,7 +2,7 @@
 
 SlideFind is a local-first search engine for PDF pages and PowerPoint slides. It runs offline and will use a positional SQLite index implemented by this project rather than SQLite FTS or an external search engine.
 
-This branch contains batch B0 only: package structure, frozen contracts, database schema, API schemas, generated fixtures, and test support. Parsing, analysis, indexing, ranking, search, API routes, and the web interface are intentionally not implemented yet.
+Implemented so far: parsing, analysis, the index, BM25F ranking, incremental indexing, search and the HTTP API (batches B0–B7 in `docs/SPEC.md`). The web interface (B8) and the benchmark (B9) are not implemented yet.
 
 ## Requirements
 
@@ -90,7 +90,11 @@ slidefind/
   models.py
   analysis/
   api/
-    schemas.py
+    app.py          application factory
+    routes.py       /api endpoints
+    schemas.py      frozen API models
+    responses.py    additional response models
+    server.py       slidefind serve
   index/
     schema.sql
   indexing/
@@ -136,6 +140,72 @@ If the folder is missing or cannot be listed, the run stops before changing anyt
 `--full` re-parses every file, including unchanged and previously failed ones.
 
 Details are in `docs/decisions/indexing.md`.
+
+## Running the API
+
+Installing the project (see Setup) also installs the `slidefind` command. Start the server:
+
+```powershell
+.\.venv\Scripts\slidefind serve --db index.db --port 8000
+```
+
+On macOS or Linux use `.venv/bin/slidefind`. `python -m slidefind.api serve` does the same.
+
+- `--db`: the index database file, created if missing. Default: the `SLIDEFIND_DB` environment variable, or `slidefind.db` in the current folder.
+- `--port`: default 8000.
+- The server listens on `127.0.0.1` only and has no `--host` option. There is no authentication.
+- Requests are accepted only with a `Host` header of `127.0.0.1` or `localhost` (with any port). No CORS headers are sent, so only pages served by this server can read its responses. The web UI (B8) is served from the same address at `/`.
+- Requests that change something (POST) are refused with 403 when a browser marks them as coming from another web site. curl and scripts are not affected.
+- Indexing jobs are kept in memory: job IDs restart at 1 and old jobs are gone after a restart. The index itself persists.
+
+API documentation: `http://127.0.0.1:8000/api/docs` (Swagger UI) and `http://127.0.0.1:8000/api/openapi.json`. The Swagger page loads its scripts from cdn.jsdelivr.net, so it needs internet access; the OpenAPI JSON does not.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /api/health` | The server is running (does not check the database) |
+| `GET /api/collections` | List registered folders |
+| `POST /api/collections` `{"root": "<absolute folder>"}` | Register a folder: 201, 400 bad folder, 409 already registered |
+| `GET /api/collections/{id}` | One collection |
+| `POST /api/collections/{id}/index[?full=true]` | Start an indexing job: 202, 404, 409 if a job is running or the folder is gone |
+| `GET /api/jobs/{id}` | `state`, `total`, `done`, `skipped`, `failed`, `errors` |
+| `GET /api/jobs/{id}/report` | Every counter, the current file and every issue |
+| `GET /api/search?collection_id&q&type&name&limit&offset` | Ranked pages and slides (`type` is `pdf` or `pptx`, `limit` 1–50, default 10) |
+| `GET /api/documents/{id}` | Metadata, paths and unit count |
+| `GET /api/documents/{id}/units/{n}` | Text of page or slide `n` |
+| `GET /api/documents/{id}/file` | The source file (PDF inline, PPTX as a download) |
+
+Errors always look like `{"error": {"code": "not_found", "message": "collection 9 does not exist"}}`. Invalid parameters give 422 with code `invalid_request`.
+
+Example session (PowerShell; use `curl` with `'` quoting on macOS or Linux):
+
+```powershell
+curl.exe http://127.0.0.1:8000/api/health
+curl.exe -X POST http://127.0.0.1:8000/api/collections -H "Content-Type: application/json" --data-binary "@body.json"
+# body.json: {"root": "C:\\path\\to\\slides"}   (forward slashes also work: "C:/path/to/slides")
+curl.exe -X POST http://127.0.0.1:8000/api/collections/1/index
+curl.exe http://127.0.0.1:8000/api/jobs/1
+curl.exe -G http://127.0.0.1:8000/api/search --data-urlencode "collection_id=1" --data-urlencode "q=dijkstra"
+```
+
+A phrase query is easiest from a file, because PowerShell strips the quotes: put `"priority queue"` in `q.txt` and pass `--data-urlencode "q@q.txt"`.
+
+A search result is one page or slide:
+
+```json
+{"total": 1, "took_ms": 3.1, "results": [{
+  "document_id": 2, "document_name": "sample.pptx", "document_title": "SlideFind PPTX Fixture",
+  "paths": ["sample.pptx"], "file_type": "pptx", "unit_kind": "slide", "unit_number": 1,
+  "section": "Graph Search", "score": 0.3664,
+  "snippet": {"text": "Speaker note: compare the priority queue implementations.",
+              "highlights": [[26, 40]], "field": "notes"},
+  "explanation": [{"term": "prioriti", "idf": 1.204, "weighted_tf": 0.2154, "score": 0.1832},
+                  {"term": "queue", "idf": 1.204, "weighted_tf": 0.2154, "score": 0.1832}]
+}]}
+```
+
+This is the SPEC result shape plus `document_title` and `snippet.field`. Highlights are `[start, end)` offsets in Unicode code points into `snippet.text`.
+
+Details are in `docs/decisions/api.md`.
 
 ## Contracts
 
