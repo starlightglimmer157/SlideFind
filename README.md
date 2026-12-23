@@ -58,6 +58,31 @@ Regenerate them after installing the `dev` extra:
 
 ReportLab is a development-only dependency used solely to generate the PDF fixture.
 
+## Searching
+
+Query syntax:
+
+| Query | Meaning |
+|---|---|
+| `graph search` | Bare terms, OR-combined and ranked. Words are matched by stem, so `graphs` finds `graph`. |
+| `"shortest path"` | A quoted phrase: required, matched exactly, word for word, within one field (title, body, notes). |
+| `"graph search" "priority queue"` | Several phrases: all are required. |
+| `dijkstra "shortest path"` | Bare terms next to phrases rank the units that contain every phrase. |
+| `C++`, `C#`, `A*`, `TCP/IP`, `O(n log n)`, `x_i`, `3.14` | Technical tokens are kept whole (see `docs/decisions/analysis.md`). |
+
+- Stop words such as `the` and `of` are ignored as bare terms unless nothing else is left. Inside phrases they count.
+- An unmatched `"` is treated as ordinary text.
+- Queries are limited to 500 characters.
+- A query with nothing searchable returns no results rather than an error.
+
+Search an existing index from the command line:
+
+```powershell
+.\.venv\Scripts\python -m slidefind.search index.db 1 '"priority queue" heap' --type pptx --limit 5
+```
+
+Details are in `docs/decisions/search.md`.
+
 ## Package structure
 
 ```text
