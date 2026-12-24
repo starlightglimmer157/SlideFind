@@ -54,7 +54,7 @@ select = ["B", "E", "F", "I", "UP"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["slidefind", "tests"]
+files = ["slidefind", "tests", "benchmarks"]
 
 [[tool.mypy.overrides]]
 module = ["pypdfium2", "reportlab.*"]
