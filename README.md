@@ -2,7 +2,17 @@
 
 SlideFind is a local-first search engine for PDF pages and PowerPoint slides. It runs offline and will use a positional SQLite index implemented by this project rather than SQLite FTS or an external search engine.
 
-Implemented so far: parsing, analysis, the index, BM25F ranking, incremental indexing, search and the HTTP API (batches B0–B7 in `docs/SPEC.md`). The web interface (B8) and the benchmark (B9) are not implemented yet.
+Implemented so far: parsing, analysis, the index, BM25F ranking, incremental indexing, search, the HTTP API and the web interface (batches B0–B8 in `docs/SPEC.md`). The benchmark (B9) is not implemented yet.
+
+## Quick start
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python -m pip install ".[dev]"
+.\.venv\Scripts\slidefind serve --db slidefind.db
+```
+
+Then open <http://127.0.0.1:8000/> in a browser. Under **Library**, paste the full path of a folder with PDF or PowerPoint files and choose **Add folder**; indexing starts on its own. When the indexing panel says *Completed*, go to **Search**. See "Using the web interface" below.
 
 ## Requirements
 
@@ -40,6 +50,8 @@ Run the checks through the virtual environment so they use the pinned tools:
 ```
 
 On macOS or Linux, replace `.\.venv\Scripts\python` with `.venv/bin/python`.
+
+Two tests in `tests/integration/test_web_ui.py` run the web UI's own test pages in headless Chrome or Edge. They find the browser on `PATH` or in the usual Windows install folders, or use the `SLIDEFIND_BROWSER` environment variable (the full path to the browser). Without a browser they are skipped locally. On CI (where `CI` is set) a missing browser fails them instead.
 
 ## Test fixtures
 
@@ -101,7 +113,7 @@ slidefind/
   parsing/
   ranking/
   search/
-  web/
+  web/            browser UI: index.html, style.css, app.js and modules
 tests/
   fakes.py
   fixtures/
@@ -154,7 +166,7 @@ On macOS or Linux use `.venv/bin/slidefind`. `python -m slidefind.api serve` doe
 - `--db`: the index database file, created if missing. Default: the `SLIDEFIND_DB` environment variable, or `slidefind.db` in the current folder.
 - `--port`: default 8000.
 - The server listens on `127.0.0.1` only and has no `--host` option. There is no authentication.
-- Requests are accepted only with a `Host` header of `127.0.0.1` or `localhost` (with any port). No CORS headers are sent, so only pages served by this server can read its responses. The web UI (B8) is served from the same address at `/`.
+- Requests are accepted only with a `Host` header of `127.0.0.1` or `localhost` (with any port). No CORS headers are sent, so only pages served by this server can read its responses. The web UI is served from the same address at `/`.
 - Requests that change something (POST) are refused with 403 when a browser marks them as coming from another web site. curl and scripts are not affected.
 - Indexing jobs are kept in memory: job IDs restart at 1 and old jobs are gone after a restart. The index itself persists.
 
@@ -206,6 +218,41 @@ A search result is one page or slide:
 This is the SPEC result shape plus `document_title` and `snippet.field`. Highlights are `[start, end)` offsets in Unicode code points into `snippet.text`.
 
 Details are in `docs/decisions/api.md`.
+
+## Using the web interface
+
+Start the server (see "Running the API") and open `http://127.0.0.1:8000/`, or the port you chose. The page is served by the same server, so there is nothing else to install or configure, and it works offline. Use the address exactly as printed (`127.0.0.1` or `localhost`); other host names are refused.
+
+**Add and index a folder (Library tab):**
+
+1. Paste the folder's full path, for example `C:\Users\you\Documents\Lectures` or `/home/you/lectures`. Browsers can't give a local server a folder's location, so there is no folder picker.
+2. Choose **Add folder**. With *Start indexing after adding* ticked, indexing starts at once.
+3. The indexing panel shows progress (files done of files found), then the result. Files that could not be read are listed with the reason; the rest of the folder is still indexed.
+4. **Index** later to pick up changed, new or deleted files; only changed files are read. **Full re-index** re-reads everything.
+
+Only one indexing job runs at a time. You can search while a job runs; results update when it finishes.
+
+**Search (Search tab):**
+
+- Choose the folder in the **Folder** menu at the top. The choice is kept in the page address, so reloading or bookmarking keeps it.
+- Type a query and press Enter. Use quotes for an exact phrase: `dijkstra "priority queue"`. **Query syntax** under the search box explains the rules.
+- Each result is one PDF page or one slide, labelled *PDF · Page n* or *PPTX · Slide n*. The matching words are highlighted in the snippet, and *Matched in* names the field the snippet comes from (page text, slide title, slide text or speaker notes).
+- **Why this result** shows the score of each matched term. **Show page text** or **Show slide text** shows the whole page or slide.
+- **Open PDF at page n** opens the PDF at that page in browsers whose PDF viewer supports `#page=`. PowerPoint files can't be opened at a slide from a browser, so they are offered as a download.
+- Filter by type or by text in the file name. Choose 10, 20 or 50 results per page.
+
+**Troubleshooting:**
+
+| Symptom | Cause and fix |
+|---|---|
+| "Can't reach the SlideFind server" banner | The server stopped. Run `slidefind serve` again with the same `--db`; the page reconnects by itself within a few seconds, or choose **Retry now**. |
+| `{"error": {"code": "invalid_host", ...}}` instead of the page | Open `http://127.0.0.1:<port>/` or `http://localhost:<port>/`, not the machine's network name or IP address. |
+| "That folder can't be used" | The path does not exist, is not a folder, or is relative. Paste the full path. |
+| "Another indexing job is still running" | Wait for the current job to finish; the panel shows its progress. |
+| A new or changed file is not found | Choose **Index** for its folder again. |
+| "The server no longer knows this job" | The server was restarted during indexing. The index is consistent; choose **Index** again to finish. |
+| A PDF opens at page 1 | That browser's PDF viewer ignores `#page=`; use the page number on the result. |
+| Port already in use | Start with another port: `slidefind serve --port 8001`. |
 
 ## Contracts
 

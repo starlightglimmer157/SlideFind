@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SlideFind web tests</title>
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    // Keep app.js from starting itself; the tests start it on fresh markup.
+    window.__SLIDEFIND_NO_AUTOSTART__ = true;
+    window.__uncaught = [];
+    window.addEventListener("error", (e) => window.__uncaught.push(String(e.message)));
+    window.addEventListener("unhandledrejection", (e) => window.__uncaught.push(String(e.reason && (e.reason.stack || e.reason))));
+  </script>
+</head>
+<body>
+  <script type="module">
+    import { report, runAll } from "./testkit.js";
+
+    const suite = new URLSearchParams(location.search).get("suite") || "ui";
+    let results = [];
+    try {
+      await import(suite === "e2e" ? "./e2e.test.js" : "./ui.test.js");
+      results = await runAll();
+    } catch (error) {
+      results = [{ name: "load test modules", ok: false, error: String(error && (error.stack || error)) }];
+    }
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await report({ suite, results, uncaught: window.__uncaught, userAgent: navigator.userAgent });
+  </script>
+</body>
+</html>

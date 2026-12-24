@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SlideFind</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#query">Skip to search</a>
+
+  <header class="app-bar">
+    <div class="app-bar__inner">
+      <a class="brand" href="#/search" aria-label="SlideFind, search">
+        <span class="brand__mark" aria-hidden="true">SF</span>
+        <span class="brand__name">SlideFind</span>
+      </a>
+
+      <nav class="tabs" aria-label="Main">
+        <a class="tabs__link" href="#/search" data-view-link="search">Search</a>
+        <a class="tabs__link" href="#/library" data-view-link="library">Library</a>
+      </nav>
+
+      <div class="collection-picker">
+        <label for="collection-select">Folder</label>
+        <select id="collection-select" disabled>
+          <option value="">Loading…</option>
+        </select>
+      </div>
+
+      <p class="server-status" id="server-status" data-state="checking">
+        <span class="server-status__dot" aria-hidden="true"></span>
+        <span class="server-status__text">Connecting…</span>
+      </p>
+    </div>
+  </header>
+
+  <div class="banner" id="server-banner" role="alert" hidden>
+    <div class="banner__inner">
+      <p>
+        <strong>Can't reach the SlideFind server.</strong>
+        <span id="server-banner-detail">Start it with <code>slidefind serve</code>; this page reconnects on its own.</span>
+      </p>
+      <button type="button" class="button button--small" id="server-retry">Retry now</button>
+    </div>
+  </div>
+
+  <main id="main">
+    <!-- Search -->
+    <section class="view" id="view-search" data-view="search" aria-labelledby="search-heading">
+      <h1 class="visually-hidden" id="search-heading">Search</h1>
+
+      <form class="search" id="search-form" role="search" novalidate>
+        <div class="search__row">
+          <label class="visually-hidden" for="query">Search pages and slides</label>
+          <input class="search__input" id="query" name="q" type="search" autocomplete="off"
+                 spellcheck="false" maxlength="500"
+                 placeholder='Search pages and slides, e.g. dijkstra "priority queue"'
+                 aria-describedby="query-help">
+          <button class="button button--primary search__submit" type="submit" id="search-submit">Search</button>
+        </div>
+
+        <div class="search__options">
+          <label class="field field--inline">
+            <span>Type</span>
+            <select id="filter-type" name="type">
+              <option value="">PDF pages and slides</option>
+              <option value="pdf">PDF pages only</option>
+              <option value="pptx">PowerPoint slides only</option>
+            </select>
+          </label>
+          <label class="field field--inline">
+            <span>File name contains</span>
+            <input id="filter-name" name="name" type="text" maxlength="500" autocomplete="off">
+          </label>
+          <label class="field field--inline">
+            <span>Per page</span>
+            <select id="filter-limit" name="limit">
+              <option value="10" selected>10</option>
+              <option value="20">20</option>
+              <option value="50">50</option>
+            </select>
+          </label>
+          <button class="button button--ghost" type="button" id="search-clear">Clear</button>
+        </div>
+
+        <details class="syntax" id="query-help">
+          <summary>Query syntax</summary>
+          <dl class="syntax__list">
+            <dt><code>graph search</code></dt>
+            <dd>Pages or slides with any of the words, best matches first. Word forms match: <code>graphs</code> finds <code>graph</code>.</dd>
+            <dt><code>"shortest path"</code></dt>
+            <dd>A phrase in quotes is required and matched word for word, in order, within one title, body or notes field.</dd>
+            <dt><code>dijkstra "shortest path"</code></dt>
+            <dd>Words next to a phrase rank the pages that contain the phrase.</dd>
+            <dt><code>C++</code> <code>TCP/IP</code> <code>O(n log n)</code></dt>
+            <dd>Technical terms are matched whole.</dd>
+          </dl>
+          <p class="syntax__note">Common words such as <em>the</em> are ignored outside phrases. Queries are limited to 500 characters.</p>
+        </details>
+      </form>
+
+      <p class="status-line" id="search-status" role="status" aria-live="polite"></p>
+      <div id="search-results" class="results" aria-busy="false"></div>
+      <nav class="pager" id="search-pager" aria-label="Result pages" hidden>
+        <button type="button" class="button" id="page-prev">Previous</button>
+        <span class="pager__label" id="page-label"></span>
+        <button type="button" class="button" id="page-next">Next</button>
+      </nav>
+    </section>
+
+    <!-- Library: folders and indexing -->
+    <section class="view" id="view-library" data-view="library" aria-labelledby="library-heading" hidden>
+      <div class="library">
+        <div class="library__main">
+          <h1 id="library-heading">Library</h1>
+          <p class="lead">Each folder is searched separately. Indexing reads its PDF and PowerPoint files, including subfolders; later runs only read files that changed.</p>
+
+          <form class="card add-folder" id="add-folder-form" novalidate>
+            <h2>Add a folder</h2>
+            <label class="field" for="folder-path">
+              <span>Folder path</span>
+            </label>
+            <input id="folder-path" name="root" type="text" autocomplete="off" spellcheck="false"
+                   placeholder="C:\Users\you\Documents\Lectures" aria-describedby="folder-help folder-error">
+            <p class="hint" id="folder-help">Paste the full path of a folder on this computer. Browsers can't hand a folder's location to a local server, so there is no folder picker.</p>
+            <p class="field-error" id="folder-error" role="alert"></p>
+            <div class="form-actions">
+              <label class="checkbox"><input type="checkbox" id="index-after-add" checked> Start indexing after adding</label>
+              <button class="button button--primary" type="submit" id="add-folder-submit">Add folder</button>
+            </div>
+          </form>
+
+          <section class="card" aria-labelledby="folders-heading">
+            <h2 id="folders-heading">Folders</h2>
+            <p class="status-line" id="collections-status" role="status" aria-live="polite"></p>
+            <ul class="folder-list" id="collection-list"></ul>
+          </section>
+        </div>
+
+        <aside class="library__side" aria-labelledby="job-heading">
+          <section class="card job" id="job-panel">
+            <h2 id="job-heading">Indexing</h2>
+            <div id="job-body" aria-live="polite">
+              <p class="muted">No indexing job has been started from this page.</p>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
