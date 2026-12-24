@@ -2,7 +2,7 @@
 
 SlideFind is a local-first search engine for PDF pages and PowerPoint slides. It runs offline and will use a positional SQLite index implemented by this project rather than SQLite FTS or an external search engine.
 
-Implemented so far: parsing, analysis, the index, BM25F ranking, incremental indexing, search, the HTTP API and the web interface (batches B0–B8 in `docs/SPEC.md`). The benchmark (B9) is not implemented yet.
+Implemented so far: parsing, analysis, the index, BM25F ranking, incremental indexing, search, the HTTP API, the web interface and the benchmark (batches B0–B9 in `docs/SPEC.md`).
 
 ## Quick start
 
@@ -117,16 +117,20 @@ slidefind/
 tests/
   fakes.py
   fixtures/
+  benchmark/      benchmark tests
   integration/
   unit/
-benchmarks/
-  corpus/
+  web/            browser test pages
+benchmarks/       python -m benchmarks (see benchmarks/README.md)
+  corpus/         evaluation corpus and manifest
+  queries.csv
+  qrels.csv
 docs/
   decisions/
   handoffs/
 ```
 
-Each Python package has an `__init__.py`. Empty module directories are reserved for the later batches defined in `docs/SPEC.md`.
+Each Python package has an `__init__.py`.
 
 ## Indexing
 
@@ -253,6 +257,18 @@ Only one indexing job runs at a time. You can search while a job runs; results u
 | "The server no longer knows this job" | The server was restarted during indexing. The index is consistent; choose **Index** again to finish. |
 | A PDF opens at page 1 | That browser's PDF viewer ignores `#page=`; use the page number on the result. |
 | Port already in use | Start with another port: `slidefind serve --port 8001`. |
+
+## Benchmark
+
+The benchmark indexes an authored 36-unit PDF and PPTX corpus with SlideFind itself, runs 49 judged queries through the real search, and reports Precision@5, Recall@10, MRR and nDCG@10 for BM25F and three baseline rankers. It also measures indexing and query performance, including scaling. It runs offline:
+
+```powershell
+.\.venv\Scripts\python -m benchmarks run --out benchmarks\results\latest
+.\.venv\Scripts\python -m benchmarks run --quick --out benchmarks\results\quick    # a few seconds
+.\.venv\Scripts\python -m benchmarks compare benchmarks\results\quick benchmarks\results\latest
+```
+
+Reports are written as `report.json`, CSV files and `report.md` in the output folder (default `benchmarks/results/<UTC time>/`, ignored by Git). Method, metric definitions, the dataset and its judgments, and limitations are in `benchmarks/README.md`.
 
 ## Contracts
 
