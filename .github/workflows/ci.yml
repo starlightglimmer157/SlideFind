@@ -27,3 +27,14 @@ jobs:
         run: python -m ruff check .
       - name: Run type checks
         run: python -m mypy
+      - name: Validate the benchmark dataset
+        run: python -m benchmarks validate
+      - name: Benchmark smoke run (quality and report generation; timings are not checked)
+        run: python -m benchmarks run --quick --out benchmark-report
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-report-python-${{ matrix.python-version }}
+          path: benchmark-report/
+          if-no-files-found: warn

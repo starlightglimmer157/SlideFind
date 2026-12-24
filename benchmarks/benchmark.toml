@@ -1,0 +1,27 @@
+# SlideFind benchmark configuration. Paths are relative to this file.
+# Read by benchmarks/dataset.py; see benchmarks/README.md.
+
+[dataset]
+name = "slidefind-eval-v1"
+corpus = "corpus/files"          # the folder that is indexed
+manifest = "corpus/manifest.json"
+queries = "queries.csv"
+qrels = "qrels.csv"
+# "complete": every unit was considered for every query, so a unit without a
+# judgment row is not relevant. "pooled": unlisted units are unjudged; they
+# still count as not relevant, and the report says how many were retrieved.
+judgments = "complete"
+
+[metrics]
+precision_k = 5
+recall_k = 10
+ndcg_k = 10                      # reciprocal rank looks as deep as the largest K
+
+[run]
+iterations = 3                   # measured repetitions of each indexing measurement
+warmup = 1                       # untimed repetitions first
+warm_passes = 5                  # timed passes over every query after the cold pass
+scale = [0, 40, 160]             # synthetic documents added for each scaling step
+seed = 9                         # seed of the synthetic documents
+methods = ["bm25f", "bm25", "tfidf", "overlap"]   # bm25f is the production ranker
+memory = true                    # peak Python memory, in a separate indexing run

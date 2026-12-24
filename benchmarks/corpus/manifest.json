@@ -1,0 +1,116 @@
+{
+  "name": "slidefind-eval-v1",
+  "licence": "CC0-1.0 (written for the SlideFind benchmark; no third-party text)",
+  "generated_by": "python -m benchmarks make-corpus (benchmarks/corpus_source.py)",
+  "corpus_sha256": "9be2ee4e5fcc5e56295daf180e3e496146e5cbb45400d0bc3faae2d3aec2c754",
+  "files": [
+    {
+      "path": "algorithms/graph-algorithms.pptx",
+      "sha256": "566ede878525b10bacbbbd8d0811e09877c9fa79796ae73331dbd95f7211b3f2",
+      "size": 39831,
+      "file_type": "pptx",
+      "units": 5,
+      "expect": "indexed",
+      "title": "Graph Algorithms"
+    },
+    {
+      "path": "algorithms/heaps-and-priority-queues.pdf",
+      "sha256": "0f55edc6aca76d20af593d8ac9c633c03f617ead3fbc0e813925988356611c1f",
+      "size": 3529,
+      "file_type": "pdf",
+      "units": 4,
+      "expect": "indexed",
+      "title": "Heaps and Priority Queues"
+    },
+    {
+      "path": "algorithms/sorting-algorithms.pptx",
+      "sha256": "75c5e6ef283a2995f8960c89da31b269bd7ba9ec9c1395f17284c747a7e0cda0",
+      "size": 34810,
+      "file_type": "pptx",
+      "units": 3,
+      "expect": "indexed",
+      "title": "Sorting Algorithms"
+    },
+    {
+      "path": "databases/indexing-and-b-trees.pdf",
+      "sha256": "1c951ce5389134ea587daff3c98ed77766aaa86ead2419bf4f1922fa68c38362",
+      "size": 2612,
+      "file_type": "pdf",
+      "units": 3,
+      "expect": "indexed",
+      "title": "Database Indexes"
+    },
+    {
+      "path": "databases/sql-queries.pptx",
+      "sha256": "53973b0471539d8fcadb434fa465fb1ec58427a2a388f9d53b4fa83ef6a9881d",
+      "size": 34827,
+      "file_type": "pptx",
+      "units": 3,
+      "expect": "indexed",
+      "title": "Writing SQL Queries"
+    },
+    {
+      "path": "misc/broken-slides.pptx",
+      "sha256": "1a17c93e8a9d4c94034e948938f59a73ead28dee4209a9eb65a77b91138bd98c",
+      "size": 47,
+      "file_type": "pptx",
+      "units": null,
+      "expect": "failed",
+      "title": ""
+    },
+    {
+      "path": "misc/search-engine-overview.pptx",
+      "sha256": "3c0c0e79ad0c1253ff1582ebc3a4405077c9c8103fd49c3e1623adc4f299487f",
+      "size": 36914,
+      "file_type": "pptx",
+      "units": 3,
+      "expect": "indexed",
+      "title": "How Search Engines Work"
+    },
+    {
+      "path": "misc/team-meeting-notes.pdf",
+      "sha256": "46423ade69b6c6234daaeb42b51719e4e2dddaf1756f0026135191ef4f9d86b7",
+      "size": 2029,
+      "file_type": "pdf",
+      "units": 2,
+      "expect": "indexed",
+      "title": "Project Meeting Notes"
+    },
+    {
+      "path": "programming/cpp-templates-and-stl.pdf",
+      "sha256": "b773b877c9e3685ec07dfd8f3d63d42699785409ee1d9ef41cae78a7b65f5cb5",
+      "size": 2784,
+      "file_type": "pdf",
+      "units": 3,
+      "expect": "indexed",
+      "title": "C++ Templates and the STL"
+    },
+    {
+      "path": "programming/memory-management.pptx",
+      "sha256": "6328b0b7d2a799fb18ad126c555bbf69a8924520ecc8236d10ad6dcb97ada0d0",
+      "size": 35893,
+      "file_type": "pptx",
+      "units": 3,
+      "expect": "indexed",
+      "title": "Memory Management in C++"
+    },
+    {
+      "path": "web/http-fundamentals.pdf",
+      "sha256": "ac1d2139e88876e50e5c66768aa188b3f0568572d85ed7e5e912daffaa222ae0",
+      "size": 2833,
+      "file_type": "pdf",
+      "units": 3,
+      "expect": "indexed",
+      "title": "HTTP Fundamentals"
+    },
+    {
+      "path": "web/rest-api-design.pptx",
+      "sha256": "2657a8738ae598af2cae71ae4424900e08b7ef4b1c2e051a03ce9fc03c313c19",
+      "size": 38865,
+      "file_type": "pptx",
+      "units": 4,
+      "expect": "indexed",
+      "title": "REST API Design"
+    }
+  ]
+}

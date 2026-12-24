@@ -36,3 +36,6 @@ htmlcov/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Benchmark reports written by 'python -m benchmarks run'
+benchmarks/results/
