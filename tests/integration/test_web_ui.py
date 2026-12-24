@@ -69,7 +69,8 @@ def test_the_server_serves_the_ui(client: TestClient) -> None:
         response = client.get(f"/{script.name}")
         assert response.status_code == 200, script.name
         assert response.headers["content-type"] == "text/javascript; charset=utf-8"
-        assert response.text == script.read_text(encoding="utf-8")
+        # Byte for byte: checkouts may use CRLF or LF, and the server sends the file as stored.
+        assert response.content == script.read_bytes()
     assert client.get("/style.css").headers["content-type"] == "text/css; charset=utf-8"
 
 
