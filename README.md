@@ -450,7 +450,7 @@ On Linux or macOS, replace `.\.venv\Scripts\python` with `.venv/bin/python`. CI 
 - `sample.pptx`: a titled slide with body text, a table and speaker notes, followed by a slide without a title placeholder.
 - `corrupt.pdf`: invalid PDF content for parser error tests.
 
-Regenerate them with `.\.venv\Scripts\python tests\fixtures\make_fixtures.py`. In-memory test doubles are in `tests/fakes.py` (for example `FakeIndexReader`).
+Regenerate them with `.\.venv\Scripts\python tests\fixtures\make_fixtures.py`. The PDFs are byte-reproducible; `sample.pptx` is not, because python-pptx writes timestamps, so regenerating it shows a change in Git. Tests check its content, not its bytes, and the committed copy is the reference. In-memory test doubles are in `tests/fakes.py` (for example `FakeIndexReader`).
 
 **Contracts:** `slidefind/models.py`, `slidefind/index/schema.sql` and `slidefind/api/schemas.py` are frozen by `docs/SPEC.md`; changing them needs the project owner's approval. The schema enables WAL mode and foreign keys; every SQLite connection must also run `PRAGMA foreign_keys=ON`, because SQLite stores that setting per connection (`slidefind/index/connection.py` does this).
 
