@@ -58,6 +58,9 @@ def connect(path: str | os.PathLike[str]) -> sqlite3.Connection:
     try:
         _configure(connection, str(path))
         _ensure_schema(connection, str(path))
+    except sqlite3.Error as exc:  # e.g. "file is not a database"
+        connection.close()
+        raise StorageError(f"cannot open index database {path}: {exc}") from exc
     except BaseException:
         connection.close()
         raise

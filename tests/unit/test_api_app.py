@@ -182,7 +182,30 @@ def test_serve_binds_to_loopback_only(tmp_path: Path, monkeypatch: pytest.Monkey
     (app, options), = calls
     assert isinstance(app, FastAPI)
     assert options == {"host": "127.0.0.1", "port": 8123}
-    assert not db.exists()  # opened by the server's lifespan, not by the command
+    # The command checks the database before starting Uvicorn, creating it if missing.
+    with sqlite3.connect(db) as check:
+        tables = {row[0] for row in check.execute("SELECT name FROM sqlite_master")}
+    assert {"collections", "files", "documents", "units"} <= tables
+
+
+@pytest.mark.parametrize("kind", ["not-sqlite", "folder", "missing-parent"])
+def test_serve_reports_an_unusable_database_without_starting(
+    kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls: list[Any] = []
+    monkeypatch.setattr("uvicorn.run", lambda app, **kw: calls.append(app))
+    if kind == "not-sqlite":
+        db = tmp_path / "notes.db"
+        db.write_text("plain text\n" * 100, encoding="utf-8")
+    elif kind == "folder":
+        db = tmp_path
+    else:
+        db = tmp_path / "missing" / "index.db"
+    assert server_module.main(["serve", "--db", str(db)]) == 2
+    assert calls == []
+    err = capsys.readouterr().err
+    assert err.startswith("slidefind serve: cannot open index database")
+    assert "Traceback" not in err and len(err.strip().splitlines()) == 1
 
 
 @pytest.mark.parametrize(

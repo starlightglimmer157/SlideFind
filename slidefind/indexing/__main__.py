@@ -10,7 +10,7 @@ import argparse
 import sys
 
 from slidefind.analysis import TextAnalyzer
-from slidefind.index import IndexStore
+from slidefind.index import IndexStore, StorageError
 from slidefind.parsing import default_registry
 
 from .pipeline import Indexer
@@ -29,7 +29,12 @@ def main(argv: list[str] | None = None) -> int:
     except RootUnavailableError as exc:
         print(exc, file=sys.stderr)
         return 2
-    with IndexStore.open(args.database) as store:
+    try:
+        store = IndexStore.open(args.database)
+    except StorageError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    with store:
         collection = store.repository.find_collection(root) or store.repository.add_collection(
             root
         )

@@ -6,9 +6,10 @@ Usage: python -m slidefind.search <database> <collection_id> <query> [--type pdf
 
 import argparse
 import sys
+from pathlib import Path
 
 from slidefind.analysis import TextAnalyzer
-from slidefind.index import IndexStore, NotFoundError
+from slidefind.index import IndexStore, NotFoundError, StorageError
 
 from .query import QueryTooLongError
 from .service import DEFAULT_LIMIT, SearchService
@@ -25,7 +26,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--offset", type=int, default=0)
     args = parser.parse_args(argv)
 
-    with IndexStore.open(args.database) as store:
+    # Searching never creates an index: a mistyped path must not leave an
+    # empty database behind.
+    if not Path(args.database).is_file():
+        print(f"index database not found: {args.database}", file=sys.stderr)
+        return 2
+    try:
+        store = IndexStore.open(args.database)
+    except StorageError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    with store:
         service = SearchService.from_store(store, TextAnalyzer())
         try:
             page = service.search(

@@ -88,6 +88,19 @@ def test_unopenable_path_raises_storage_error(tmp_path: Path) -> None:
         IndexStore.open(tmp_path / "missing-folder" / "index.db")
 
 
+def test_file_that_is_not_sqlite_raises_storage_error(tmp_path: Path) -> None:
+    path = tmp_path / "notes.db"
+    path.write_bytes(b"this is a text file, not an SQLite database\n" * 100)
+    with pytest.raises(StorageError, match="cannot open index database"):
+        IndexStore.open(path)
+    assert path.read_bytes().startswith(b"this is a text file")  # left untouched
+
+
+def test_folder_path_raises_storage_error(tmp_path: Path) -> None:
+    with pytest.raises(StorageError, match="cannot open index database"):
+        IndexStore.open(tmp_path)
+
+
 def test_store_cannot_be_used_from_another_thread(tmp_path: Path) -> None:
     errors: list[BaseException] = []
     with IndexStore.open(tmp_path / "index.db") as store:
