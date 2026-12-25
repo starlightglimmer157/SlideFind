@@ -35,8 +35,8 @@ Checked in batch B10 on 25 December 2026, on branch `batch/B10-release` (from `m
 | Offline operation | Pass by review; not run with networking disabled | No HTTP client or socket code in `slidefind/` or `benchmarks/`; the web files reference no other host; the browser run talked only to `127.0.0.1`. Swagger UI at `/api/docs` needs internet (documented). |
 | Benchmark | Pass | Criterion 7; `benchmarks validate` reports 12 files, 36 units, 49 queries, 161 judgments; quick runs in the fresh clones. |
 | Judgments review | Pass (document); owner review pending | `benchmarks/JUDGMENTS_REVIEW.md`, generated from the CSVs and kept in sync by `tests/benchmark/test_review.py`. The judgments have not been independently validated. |
-| Python 3.11 CI | Pending | CI on the B10 pull request. Not installed locally. |
-| Python 3.12 CI | Pending | CI on the B10 pull request. |
+| Python 3.11 CI | Pass | PR #12 at `5de785d`, Ubuntu, Python 3.11.18: 730 passed, 1 skipped; ruff, mypy, `benchmarks validate` and the quick benchmark passed (BM25F nDCG@10 0.8685); report artifact uploaded. Not installed locally. |
+| Python 3.12 CI | Pass | PR #12 at `5de785d`, Ubuntu, Python 3.12.16: the same results as 3.11. |
 | Security review | Pass | `docs/decisions/release.md` ("Security model"), `tests/integration/test_api_security.py`. |
 | Forbidden libraries | Pass | Repository search for Whoosh, Lucene, Elasticsearch, rank-bm25, FTS3/4/5 and similar finds documentation mentions only; dependency list reviewed. |
 | Documentation | Pass | README rewritten; `docs/decisions/release.md`; this checklist; `docs/handoffs/B10.md`. Mermaid diagrams not render-checked locally. |
